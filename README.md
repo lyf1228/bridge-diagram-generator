@@ -51,7 +51,7 @@
 | `index.html` | **主程式**：單一靜態網頁（介面、卡片、偵錯、PNG 匯出），GitHub Pages 直接提供 |
 | `app.py` | 舊版 Streamlit 應用（功能相同，保留備用） |
 | `requirements.txt` | 舊版 Streamlit 的 Python 套件 |
-| `drive_collector.gs` | 選用：Google Apps Script，接收 PNG 並寫入雲端硬碟 |
+| `drive_collector.gs` | 舊版 Streamlit 用的雲端硬碟收集腳本（網頁版不使用） |
 
 ## 本機預覽
 
@@ -66,11 +66,10 @@ python3 -m http.server 8000
 Repo → **Settings → Pages** → Source 選 `Deploy from a branch`，分支 `master`、資料夾 `/ (root)`。
 推送到 `master` 後約一分鐘自動更新。
 
-## 選用：把每張匯出圖收集到雲端硬碟
+## 隱私與雲端收集
 
-1. 依 [`drive_collector.gs`](drive_collector.gs) 內的步驟部署 Google Apps Script 網頁應用程式，
-   取得結尾 `/exec` 的網址。
-2. 把網址與密鑰填進 `index.html` 最上方的 `DRIVE_WEBHOOK`、`DRIVE_SECRET`。
+網頁版不收集任何資料：牌局只存在使用者自己的瀏覽器裡，匯出的 PNG 只下載到使用者自己的裝置，
+不會上傳到任何伺服器或雲端硬碟。
 
-注意：GitHub Pages 是公開網頁，填進去的網址與密鑰任何人都看得到，
-等於任何人都能把圖片傳進該雲端硬碟資料夾。預設留空（不收集）。
+**雲端硬碟收集功能刻意不開放。** GitHub Pages 是公開網頁，若把收集用的網址與密鑰寫進網頁，
+任何人都看得到，也都能往雲端硬碟傳檔案；因此網頁版已移除上傳功能，雲端硬碟只供擁有者自己使用。

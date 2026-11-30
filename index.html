@@ -250,10 +250,6 @@ input:focus, textarea:focus { outline:none; border-color:var(--ember); box-shado
 
 <script>
 "use strict";
-// 選用：把每張匯出圖送進雲端硬碟（drive_collector.gs 的 /exec 網址與密鑰）。留空＝不收集。
-const DRIVE_WEBHOOK = "";
-const DRIVE_SECRET = "";
-
 // ---------------------------------------------------------------- 圖示
 const MAPLE_PATH = "M50 6 L53.7 23.1 C54.3 25.5 56 25.9 58.1 24.7 L67.6 19.4 L65.2 31.9 C64.8 34.1 66 35 68 34.7 L79.8 33 L74.4 43.7 C73.4 45.7 74 47 76 47.6 L84.7 50.3 L70.8 62.2 C69.1 63.6 69.4 65.1 71.2 66 L75.7 68.3 L60.4 71.9 C58.3 72.4 57.6 73.9 58.3 76 L61.2 85.9 L51.8 80.4 C50.6 79.7 49.4 79.7 48.2 80.4 L38.8 85.9 L41.7 76 C42.4 73.9 41.7 72.4 39.6 71.9 L24.3 68.3 L28.8 66 C30.6 65.1 30.9 63.6 29.2 62.2 L15.3 50.3 L24 47.6 C26 47 26.6 45.7 25.6 43.7 L20.2 33 L32 34.7 C34 35 35.2 34.1 34.8 31.9 L32.4 19.4 L41.9 24.7 C44 25.9 45.7 25.5 46.3 23.1 Z";
 function mapleSvg(fill, opacity = 1, stem = true) {
@@ -351,7 +347,6 @@ const STR = {
     f_notes2: "叫牌註解備註２（每行一則）",
     h_preview: "🍁 即時預覽 · 下載",
     export_caption: "圖在你的瀏覽器直接產生（約 300DPI 高解析度），不需伺服器。",
-    export_cloud_on: "　☁️ 每張圖也會自動送進「金牌橋藝教室」的雲端硬碟收藏。",
     footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ 牌局有誤，請修正後才能匯出：",
     err_invalid_char: "{seat}家 {suit} 輸入「{raw}」含無法辨識的字元「{bad}」，請修正",
@@ -364,7 +359,6 @@ const STR = {
     js_export_btn: "📸 產生並下載牌局叫牌圖 (PNG)",
     js_generating: "產生中…（首次約需數秒）",
     js_success_prefix: "✅ 已產生 ", js_success_suffix: "　（沒自動下載的話，長按 / 右鍵下方縮圖另存）",
-    js_cloud_saved: "　·　☁️ 已送入雲端硬碟收藏", js_cloud_unconfirmed: "　·　☁️ 已送出（雲端狀態無法確認）",
     js_failed_prefix: "產生失敗：",
     js_error_panel_title: "⚠️ 請先修正牌局才能匯出",
     ex_title: "2026 中華橋協秋季公開賽", ex_session: "第 3 循環", ex_room: "公開室 Open Room",
@@ -413,7 +407,6 @@ const STR = {
     f_notes2: "叫牌注解备注２（每行一则）",
     h_preview: "🍁 即时预览 · 下载",
     export_caption: "图在你的浏览器直接生成（约 300DPI 高分辨率），不需服务器。",
-    export_cloud_on: "　☁️ 每张图也会自动送进「金牌橋藝教室」的云端硬盘收藏。",
     footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ 牌局有误，请修正后才能导出：",
     err_invalid_char: "{seat}家 {suit} 输入「{raw}」含无法识别的字符「{bad}」，请修正",
@@ -426,7 +419,6 @@ const STR = {
     js_export_btn: "📸 生成并下载牌局叫牌图 (PNG)",
     js_generating: "生成中…（首次约需数秒）",
     js_success_prefix: "✅ 已生成 ", js_success_suffix: "　（没自动下载的话，长按 / 右键下方缩图另存）",
-    js_cloud_saved: "　·　☁️ 已送入云端硬盘收藏", js_cloud_unconfirmed: "　·　☁️ 已送出（云端状态无法确认）",
     js_failed_prefix: "生成失败：",
     js_error_panel_title: "⚠️ 请先修正牌局才能导出",
     ex_title: "2026 中华桥协秋季公开赛", ex_session: "第 3 循环", ex_room: "公开室 Open Room",
@@ -475,7 +467,6 @@ const STR = {
     f_notes2: "Auction notes 2 (one per line)",
     h_preview: "🍁 Live preview · Download",
     export_caption: "Rendered right in your browser (≈300 DPI) — no server needed.",
-    export_cloud_on: "  ☁️ Every export is also saved to the shared Drive collection.",
     footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ The deal has errors — please fix before exporting:",
     err_invalid_char: "{seat} {suit}: \"{raw}\" has an unrecognized character \"{bad}\" — please fix",
@@ -488,7 +479,6 @@ const STR = {
     js_export_btn: "📸 Generate & Download Deal Image (PNG)",
     js_generating: "Generating… (first time may take a few seconds)",
     js_success_prefix: "✅ Generated ", js_success_suffix: "  (if it didn't auto-download, long-press / right-click the thumbnail below to save)",
-    js_cloud_saved: "  ·  ☁️ Saved to the cloud collection", js_cloud_unconfirmed: "  ·  ☁️ Sent (cloud status unconfirmed)",
     js_failed_prefix: "Generation failed: ",
     js_error_panel_title: "⚠️ Please fix the deal before exporting",
     ex_title: "2026 Autumn Open Teams", ex_session: "Round 3", ex_room: "Open Room",
@@ -537,7 +527,6 @@ const STR = {
     f_notes2: "Note sulla licitazione 2 (una per riga)",
     h_preview: "🍁 Anteprima live · Download",
     export_caption: "Immagine generata direttamente nel browser (≈300 DPI) — nessun server richiesto.",
-    export_cloud_on: "  ☁️ Ogni esportazione viene salvata anche nella raccolta cloud condivisa.",
     footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ La smazzata contiene errori, correggi prima di esportare:",
     err_invalid_char: "{seat} {suit}: «{raw}» contiene un carattere non riconosciuto «{bad}», correggilo",
@@ -550,7 +539,6 @@ const STR = {
     js_export_btn: "📸 Genera e Scarica l'Immagine (PNG)",
     js_generating: "Generazione in corso… (la prima volta richiede qualche secondo)",
     js_success_prefix: "✅ Generato ", js_success_suffix: "  (se non si scarica automaticamente, tieni premuto / clic destro sulla miniatura qui sotto per salvare)",
-    js_cloud_saved: "  ·  ☁️ Salvato nella raccolta cloud", js_cloud_unconfirmed: "  ·  ☁️ Inviato (stato cloud non confermato)",
     js_failed_prefix: "Generazione fallita: ",
     js_error_panel_title: "⚠️ Correggi la smazzata prima di esportare",
     ex_title: "Campionato Autunnale 2026", ex_session: "Turno 3", ex_room: "Sala Aperta",
@@ -599,7 +587,6 @@ const STR = {
     f_notes2: "Notes sur les enchères 2 (une par ligne)",
     h_preview: "🍁 Aperçu en direct · Téléchargement",
     export_caption: "Image générée directement dans votre navigateur (≈300 DPI) — aucun serveur requis.",
-    export_cloud_on: "  ☁️ Chaque export est aussi enregistré dans la collection cloud partagée.",
     footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ La donne contient des erreurs, merci de corriger avant d'exporter :",
     err_invalid_char: "{seat} {suit} : « {raw} » contient un caractère non reconnu « {bad} », merci de corriger",
@@ -612,7 +599,6 @@ const STR = {
     js_export_btn: "📸 Générer et Télécharger l'Image (PNG)",
     js_generating: "Génération en cours… (la première fois prend quelques secondes)",
     js_success_prefix: "✅ Généré ", js_success_suffix: "  (si le téléchargement ne démarre pas, appui long / clic droit sur la miniature ci-dessous pour enregistrer)",
-    js_cloud_saved: "  ·  ☁️ Enregistré dans la collection cloud", js_cloud_unconfirmed: "  ·  ☁️ Envoyé (état du cloud non confirmé)",
     js_failed_prefix: "Échec de la génération : ",
     js_error_panel_title: "⚠️ Corrigez la donne avant d'exporter",
     ex_title: "Championnat d'Automne 2026", ex_session: "Tour 3", ex_room: "Salle Ouverte",
@@ -843,7 +829,7 @@ function renderChrome() {
   $("guide-body").innerHTML = S.guide_html;
   $("preview-h").textContent = S.h_preview;
   $("dlbtn").textContent = S.js_export_btn;
-  $("export-caption").textContent = S.export_caption + (DRIVE_WEBHOOK ? S.export_cloud_on : "");
+  $("export-caption").textContent = S.export_caption;
   $("footer").textContent = S.footer;
 }
 function renderForm() {
@@ -996,16 +982,6 @@ async function exportPng() {
     document.body.appendChild(a); a.click(); a.remove();
     img.src = url;
     stat.textContent = S.js_success_prefix + name + S.js_success_suffix;
-    if (DRIVE_WEBHOOK) {
-      const meta = [state.f_title, state.f_session, state.f_board ? fmt(S.card_board, { n: state.f_board }) : "", state.f_room, `[${lang}]`].filter(Boolean).join(" · ");
-      try {
-        await fetch(DRIVE_WEBHOOK, {
-          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ filename: name, mimeType: "image/png", data: url.split(",")[1], secret: DRIVE_SECRET, description: meta }),
-        });
-        stat.textContent += S.js_cloud_saved;
-      } catch (e) { stat.textContent += S.js_cloud_unconfirmed; }
-    }
   } catch (err) {
     stat.textContent = S.js_failed_prefix + err;
   }
