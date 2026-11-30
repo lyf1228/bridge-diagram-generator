@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>牌局與叫牌排版工作台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;800;900&family=Noto+Serif+SC:wght@400;600;700;800;900&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+<style>
+/* 文字一律黑色；楓紅色只用在背景、框線、按鈕與花色圖案 */
+:root {
+  --ink:#000; --crimson-deep:#9E2A2B; --crimson:#BA181B; --ember:#E76F51; --amber:#D4A373;
+  --hair:#E7D8C3; --parch:#FAF8F5; --parch-hi:#FDFBF7; --outer:#EFE6D8; --tea:#F9F6F0;
+  --maple-wood:#FDE68A;
+}
+* { box-sizing:border-box; }
+html { color-scheme:light; }
+body {
+  margin:0; color:var(--ink);
+  font-family:'Noto Serif TC','Songti TC','PingFang TC',Georgia,serif;
+  background:
+    radial-gradient(1100px 520px at 12% -8%, #F6E4CE 0%, rgba(246,228,206,0) 60%),
+    radial-gradient(900px 480px at 108% 4%, #F3D7C2 0%, rgba(243,215,194,0) 55%),
+    linear-gradient(180deg, var(--parch) 0%, var(--outer) 100%) fixed;
+  min-height:100vh;
+}
+body.lang-zh-Hans { font-family:'Noto Serif SC','Songti SC','PingFang SC',Georgia,serif; }
+body.lang-latin { font-family:Georgia,'Times New Roman','Noto Serif TC',serif; }
+.wrap { max-width:1400px; margin:0 auto; padding:1.2rem 1.2rem 2rem; }
+
+/* 語言切換 */
+.langbar { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+.langbar button {
+  flex:1 1 7.5rem; font:inherit; font-weight:700; font-size:.95rem; color:var(--ink);
+  padding:.55rem .6rem; border-radius:10px; cursor:pointer;
+  background:var(--parch-hi); border:1px solid var(--hair);
+}
+.langbar button:hover { background:var(--tea); }
+.langbar button.active {
+  color:#fff; border-color:transparent;
+  background:linear-gradient(120deg,var(--crimson-deep),var(--ember));
+}
+
+/* 橫幅（紅底白字） */
+.banner {
+  position:relative; overflow:hidden; border-radius:18px; padding:26px 30px 24px;
+  margin-bottom:1.2rem; color:#fff;
+  background:linear-gradient(120deg,var(--crimson-deep) 0%,var(--crimson) 42%,var(--ember) 100%);
+  box-shadow:0 12px 30px rgba(158,42,43,.28);
+}
+.banner::after { content:"🍁"; position:absolute; right:-8px; bottom:-18px; font-size:120px; opacity:.16; transform:rotate(-12deg); }
+.banner h1 { margin:0 0 .3rem; font-size:1.7rem; font-weight:900; letter-spacing:.5px; }
+.banner p { margin:0; font-size:.98rem; }
+
+details.guide {
+  border:1px solid var(--hair); border-radius:12px; background:var(--parch-hi);
+  padding:.7rem 1rem; margin-bottom:1.2rem;
+}
+details.guide summary { cursor:pointer; font-weight:700; }
+.guide table { border-collapse:collapse; width:100%; margin:.8rem 0; font-size:.95rem; }
+.guide th, .guide td { border:1px solid var(--hair); padding:.5rem .6rem; text-align:left; vertical-align:top; }
+.guide th { background:var(--maple-wood); }
+.guide p { margin:.4rem 0 .2rem; line-height:1.6; }
+code { font-family:ui-monospace,Menlo,monospace; background:var(--tea); border:1px solid var(--hair); border-radius:4px; padding:0 .25em; color:var(--ink); }
+
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:start; }
+.cols > * { min-width:0; }
+@media (max-width:980px) { .cols { grid-template-columns:1fr; } }
+
+.btnrow { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+.btn {
+  font:inherit; font-weight:700; letter-spacing:1px; color:#fff; cursor:pointer;
+  border:none; border-radius:12px; padding:.7rem 1rem;
+  background:linear-gradient(120deg,var(--crimson-deep),var(--ember));
+  box-shadow:0 6px 16px rgba(158,42,43,.30); transition:transform .15s, filter .15s;
+}
+.btn:hover { transform:translateY(-1px); filter:brightness(1.05); }
+.btn:disabled { filter:grayscale(.4) brightness(.9); cursor:progress; transform:none; }
+.hint { font-size:.92rem; line-height:1.6; margin:.6rem 0 0; }
+h2 { font-size:1.45rem; margin:1.6rem 0 .8rem; font-weight:900; }
+h2.preview-h { margin-top:0; }
+
+.fld { display:block; margin-bottom:.8rem; }
+.lbl { display:block; font-size:.95rem; margin-bottom:.3rem; }
+input[type=text], textarea {
+  width:100%; font:inherit; font-size:1rem; color:var(--ink);
+  background:var(--parch-hi); border:1px solid var(--hair); border-radius:10px; padding:.55rem .75rem;
+}
+textarea { resize:vertical; line-height:1.5; }
+input::placeholder, textarea::placeholder { color:var(--ink); opacity:1; }
+input:focus, textarea:focus { outline:none; border-color:var(--ember); box-shadow:0 0 0 2px rgba(231,111,81,.25); }
+
+.check { display:flex; gap:.5rem; align-items:flex-start; margin:.4rem 0 .6rem; cursor:pointer; line-height:1.5; }
+.check input { margin-top:.3rem; width:1.05rem; height:1.05rem; accent-color:var(--crimson-deep); flex:0 0 auto; }
+.caption { font-size:.93rem; line-height:1.6; margin:.2rem 0 .8rem; }
+
+.radios { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:.8rem; }
+@media (max-width:520px) { .radios { grid-template-columns:1fr; } }
+.radios fieldset { border:none; padding:0; margin:0; }
+.radios legend { font-size:.95rem; margin-bottom:.35rem; padding:0; }
+.pills { display:flex; flex-wrap:wrap; gap:.4rem; }
+.pills label {
+  cursor:pointer; padding:.3rem .75rem; border-radius:20px;
+  border:1px solid var(--hair); background:var(--parch-hi); font-size:.95rem;
+}
+.pills input { position:absolute; opacity:0; pointer-events:none; }
+.pills label:has(input:checked) { background:linear-gradient(120deg,var(--crimson-deep),var(--ember)); color:#fff; border-color:transparent; }
+.pills label:has(input:focus-visible) { outline:2px solid var(--ember); outline-offset:2px; }
+
+.seat-h { font-weight:700; margin:.9rem 0 .35rem; }
+.suits { display:grid; grid-template-columns:repeat(4,1fr); gap:.5rem; }
+.suits .fld { margin-bottom:0; }
+.suits .lbl { display:flex; align-items:center; height:1.4rem; }
+.suits .lbl svg { width:1.15rem; height:1.15rem; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:0 .8rem; }
+
+.errbox {
+  background:#FDEDEC; border:1.5px solid #C1121F; border-radius:12px;
+  padding:.8rem 1rem; margin:.6rem 0 .4rem; line-height:1.65;
+}
+.errbox b { display:block; margin-bottom:.3rem; }
+.errbox ul { margin:0; padding-left:1.2rem; }
+
+.room2 { border-left:3px solid var(--amber); padding-left:.9rem; margin-top:.4rem; }
+
+/* 右欄預覽 */
+.preview { position:sticky; top:1rem; }
+@media (max-width:980px) { .preview { position:static; } }
+.stage {
+  background:var(--outer); border:1px solid var(--hair); border-radius:16px;
+  padding:14px; box-shadow:inset 0 2px 8px rgba(91,58,41,.10); overflow:hidden;
+}
+.fit { position:relative; }
+.scaler { transform-origin:top left; width:max-content; }
+.xbar { margin-top:14px; text-align:center; }
+.xbar .btn { width:100%; padding:.9rem 1rem; font-size:1rem; }
+.xstat { margin-top:8px; font-size:.9rem; line-height:1.55; min-height:1.2em; }
+.ximg { display:block; margin:10px auto 0; max-width:300px; width:100%; border:1px solid var(--hair); border-radius:8px; }
+.ximg:not([src]) { display:none; }
+.footer { text-align:center; margin-top:2rem; padding-top:1rem; border-top:1px solid var(--hair); font-size:.95rem; }
+
+/* ===================== 牌局卡片（匯出內容） ===================== */
+.card {
+  width:620px; position:relative; overflow:hidden; color:#000;
+  background:linear-gradient(180deg,var(--parch-hi) 0%,var(--parch) 60%,#F4EFE7 100%);
+  border:1px solid var(--hair); border-radius:14px; padding:22px 22px 14px;
+  box-shadow:0 2px 5px rgba(91,58,41,.10), 0 14px 34px rgba(91,58,41,.16);
+  -webkit-font-smoothing:antialiased;
+}
+.card::before { content:""; position:absolute; inset:5px; border:1.4px solid var(--amber); border-radius:10px; opacity:.55; pointer-events:none; }
+.card::after { content:""; position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(90deg,var(--crimson-deep),var(--ember),var(--amber),var(--crimson)); }
+.card .hdr { display:flex; align-items:center; justify-content:center; gap:16px; padding:6px 0 4px; }
+.card .hdr-leaf { width:40px; height:40px; flex:0 0 auto; display:block; }
+.card .hdr-leaf.l { transform:rotate(-18deg); }
+.card .hdr-leaf.r { transform:rotate(16deg) scaleX(-1); }
+.card .hdr-mid { text-align:center; }
+.card h1 { font-size:32px; line-height:1.15; font-weight:800; letter-spacing:.5px; margin:2px 0 6px; color:#000; }
+.card .subtitle { font-size:17px; letter-spacing:.3px; }
+.card .wind { display:block; width:100%; height:18px; margin:4px 0 8px; }
+.card .diagram {
+  position:relative; display:grid; grid-template-columns:1fr 176px 1fr;
+  grid-template-areas:". n ." "w mid e" ". s ."; gap:4px 6px;
+  align-items:center; justify-items:center; padding:6px 0 8px;
+}
+.card .wm { position:absolute; left:50%; top:50%; width:188px; height:188px; transform:translate(-50%,-50%); pointer-events:none; }
+.card .seat-n { grid-area:n; } .card .seat-w { grid-area:w; justify-self:end; }
+.card .seat-e { grid-area:e; justify-self:start; } .card .seat-s { grid-area:s; }
+.card .mid { grid-area:mid; }
+.card .seat { min-width:188px; max-width:215px; }
+.card .seat-tag { font-size:17px; letter-spacing:1px; font-weight:700; margin-bottom:3px; white-space:nowrap; }
+.card .hand {
+  background:var(--parch-hi); border:1px solid var(--hair); border-left:4px solid var(--amber);
+  border-radius:7px; padding:7px 10px; box-shadow:0 1px 3px rgba(91,58,41,.08);
+}
+.card .hrow { display:flex; align-items:center; gap:8px; font-size:18px; line-height:1.55; }
+.card .pip { display:inline-block; flex:0 0 auto; }
+.card .pip-hand { width:22px; height:22px; }
+.card .cards { letter-spacing:1px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.card .compass {
+  position:relative; width:176px; height:176px; border-radius:16px; padding:12px;
+  background:radial-gradient(circle at 38% 30%,#F5EAD6,#E7D2AF 68%,#D6BA8D);
+  border:1.5px solid var(--amber);
+  box-shadow:inset 0 2px 6px rgba(255,255,255,.55), 0 2px 6px rgba(91,58,41,.16);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;
+}
+.card .compass-bg { position:absolute; inset:28px; opacity:.4; }
+.card .cc-row { position:relative; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; }
+.card .cc-mid { gap:9px; }
+.card .cc { position:relative; font-size:18px; font-weight:800; width:28px; height:25px; display:flex; align-items:center; justify-content:center; border-radius:6px; }
+.card .cc-dealer { box-shadow:0 0 0 1.5px #000; }
+.card .cc-vuln { background:linear-gradient(180deg,var(--crimson),var(--crimson-deep)); color:#fff; box-shadow:0 1px 3px rgba(158,42,43,.5); }
+.card .cc-vuln.cc-dealer { box-shadow:0 0 0 1.5px #000, 0 1px 3px rgba(158,42,43,.5); }
+.card .cc-d { position:absolute; top:-7px; right:-9px; width:14px; height:14px; border-radius:50%; background:var(--ember); color:#fff; font-size:9px; font-weight:800; line-height:14px; text-align:center; box-shadow:0 1px 2px rgba(91,58,41,.35); }
+.card .cc-hub {
+  min-width:40px; height:34px; padding:0 8px; border-radius:6px;
+  background:linear-gradient(180deg,var(--parch-hi),#EFE2CB); border:1px solid var(--amber);
+  display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800;
+}
+.card .bidsec { margin-top:8px; }
+.card .bidsec-h { display:flex; align-items:center; gap:8px; font-size:17px; font-weight:800; padding-bottom:7px; }
+.card .bh-leaf { width:20px; height:20px; display:inline-block; }
+.card .room { margin-left:auto; font-size:14px; font-weight:700; letter-spacing:.5px; background:var(--maple-wood); border:1px solid var(--amber); border-radius:20px; padding:3px 12px; }
+.card .bidtable { width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--amber); border-radius:8px; overflow:hidden; font-size:17px; }
+.card .bidtable th { background:linear-gradient(180deg,var(--maple-wood),#F6D976); font-weight:800; padding:7px 4px 6px; text-align:center; border-bottom:1px solid var(--amber); letter-spacing:.5px; }
+.card .th-en { display:block; font-size:11px; font-weight:600; letter-spacing:1px; }
+.card .bidtable td { padding:7px 4px; text-align:center; border-bottom:1px solid var(--hair); font-variant-numeric:tabular-nums; }
+.card .bidtable tr:last-child td { border-bottom:none; }
+.card .bidtable td + td, .card .bidtable th + th { border-left:1px solid var(--hair); }
+.card tr.zebra td { background:var(--tea); }
+.card tr.names td { background:#FBEFD9; font-size:15px; font-weight:700; padding:5px 4px; border-bottom:1.4px solid var(--amber); }
+.card .call-bid { font-weight:800; display:inline-flex; align-items:center; gap:2px; }
+.card .pip-call { width:17px; height:17px; }
+.card .call-bid .nt { font-size:13px; letter-spacing:.5px; }
+.card .call-pass { font-style:italic; }
+.card .call-x { font-weight:800; }
+.card .notes { margin-top:8px; background:var(--tea); border:1px solid var(--hair); border-left:3px solid var(--ember); border-radius:6px; padding:7px 12px; }
+.card .notes-h { font-size:14px; font-weight:800; letter-spacing:1px; margin-bottom:4px; }
+.card .notes ul { margin:0; padding-left:20px; }
+.card .notes li { font-size:17px; line-height:1.6; }
+.card .ftr { text-align:center; padding-top:6px; }
+.card .ftr span { font-size:13px; letter-spacing:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="langbar" id="langbar"></div>
+  <div class="banner"><h1 id="banner-h1"></h1><p id="banner-p"></p></div>
+  <details class="guide" id="guide"><summary id="guide-title"></summary><div id="guide-body"></div></details>
+  <div class="cols">
+    <div id="form"></div>
+    <div class="preview">
+      <h2 class="preview-h" id="preview-h"></h2>
+      <div class="stage">
+        <div class="fit" id="fit"><div class="scaler" id="scaler"></div></div>
+        <div class="xbar">
+          <div id="xerr"></div>
+          <button type="button" class="btn" id="dlbtn"></button>
+          <div class="xstat" id="xstat"></div>
+          <img class="ximg" id="ximg" alt="">
+        </div>
+      </div>
+      <p class="caption" id="export-caption"></p>
+    </div>
+  </div>
+  <div class="footer" id="footer"></div>
+</div>
+
+<script>
+"use strict";
+// 選用：把每張匯出圖送進雲端硬碟（drive_collector.gs 的 /exec 網址與密鑰）。留空＝不收集。
+const DRIVE_WEBHOOK = "";
+const DRIVE_SECRET = "";
+
+// ---------------------------------------------------------------- 圖示
+const MAPLE_PATH = "M50 6 L53.7 23.1 C54.3 25.5 56 25.9 58.1 24.7 L67.6 19.4 L65.2 31.9 C64.8 34.1 66 35 68 34.7 L79.8 33 L74.4 43.7 C73.4 45.7 74 47 76 47.6 L84.7 50.3 L70.8 62.2 C69.1 63.6 69.4 65.1 71.2 66 L75.7 68.3 L60.4 71.9 C58.3 72.4 57.6 73.9 58.3 76 L61.2 85.9 L51.8 80.4 C50.6 79.7 49.4 79.7 48.2 80.4 L38.8 85.9 L41.7 76 C42.4 73.9 41.7 72.4 39.6 71.9 L24.3 68.3 L28.8 66 C30.6 65.1 30.9 63.6 29.2 62.2 L15.3 50.3 L24 47.6 C26 47 26.6 45.7 25.6 43.7 L20.2 33 L32 34.7 C34 35 35.2 34.1 34.8 31.9 L32.4 19.4 L41.9 24.7 C44 25.9 45.7 25.5 46.3 23.1 Z";
+function mapleSvg(fill, opacity = 1, stem = true) {
+  const s = stem ? `<path d="M50 79 C49.7 88 49.2 96 47.8 104" stroke="${fill}" stroke-width="3" fill="none" stroke-linecap="round"/>` : "";
+  return `<svg viewBox="0 0 100 108" xmlns="http://www.w3.org/2000/svg" style="opacity:${opacity}"><path d="${MAPLE_PATH}" fill="${fill}"/>${s}</svg>`;
+}
+function windDivider(c) {
+  return `<svg class="wind" viewBox="0 0 480 24" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">`
+    + `<path d="M4 16 C 70 2, 120 26, 190 14 S 320 2, 388 15 S 452 22, 476 12" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`
+    + `<path d="M40 21 C 110 12, 180 24, 250 17 S 380 12, 448 19" fill="none" stroke="${c}" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>`
+    + `<circle cx="466" cy="9" r="2.3" fill="${c}"/></svg>`;
+}
+const SUITS = [["S", "♠"], ["H", "♥"], ["D", "♦"], ["C", "♣"]];
+const RED_SUITS = new Set(["H", "D"]);
+const SUIT_PIP = {
+  S: '<path d="M50 6C50 6 16 34 16 58c0 13 10 21 21 18 1 7-4 15-12 20h50c-8-5-13-13-12-20 11 3 21-5 21-18C84 34 50 6 50 6Z"/>',
+  H: '<path d="M50 88S12 60 12 33C12 20 22 10 35 10c8 0 14 5 15 13 1-8 7-13 15-13 13 0 23 10 23 23 0 27-38 55-38 55Z"/>',
+  D: '<path d="M50 4 88 50 50 96 12 50Z"/>',
+  C: '<circle cx="50" cy="26" r="18"/><circle cx="28" cy="54" r="18"/><circle cx="72" cy="54" r="18"/><path d="M42 50h16l7 44H35Z"/>',
+};
+function suitPip(k, cls = "pip") {
+  const c = RED_SUITS.has(k) ? "#C1121F" : "#2B231F";
+  return `<svg class="${cls}" viewBox="0 0 100 100" fill="${c}" xmlns="http://www.w3.org/2000/svg" aria-label="${dict(SUITS)[k]}">${SUIT_PIP[k]}</svg>`;
+}
+function dict(pairs) { return Object.fromEntries(pairs); }
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---------------------------------------------------------------- 座位 / 語系
+const SEATS = ["W", "N", "E", "S"];
+const LANGS = [["zh-Hant", "繁體中文"], ["zh-Hans", "简体中文"], ["en", "English"], ["it", "Italiano"], ["fr", "Français"]];
+const SEAT_NAME = {
+  "zh-Hant": { W: "西", N: "北", E: "東", S: "南" },
+  "zh-Hans": { W: "西", N: "北", E: "东", S: "南" },
+  en: { W: "West", N: "North", E: "East", S: "South" },
+  it: { W: "Ovest", N: "Nord", E: "Est", S: "Sud" },
+  fr: { W: "Ouest", N: "Nord", E: "Est", S: "Sud" },
+};
+const VULN_KEYS = ["none", "ns", "ew", "both"];
+const VULN_SEATS = { none: [], ns: ["N", "S"], ew: ["E", "W"], both: ["N", "S", "E", "W"] };
+const VULN_LABEL = {
+  "zh-Hant": { none: "雙無", ns: "南北", ew: "東西", both: "雙方" },
+  "zh-Hans": { none: "双无", ns: "南北", ew: "东西", both: "双方" },
+  en: { none: "None", ns: "N-S", ew: "E-W", both: "Both" },
+  it: { none: "Nessuno", ns: "N-S", ew: "E-O", both: "Entrambi" },
+  fr: { none: "Aucune", ns: "N-S", ew: "E-O", both: "Les deux" },
+};
+// 「無王」書寫慣例：中英 NT，義/法 SA（Senza/Sans Atout）
+const NT_LABEL = { "zh-Hant": "NT", "zh-Hans": "NT", en: "NT", it: "SA", fr: "SA" };
+// 標準複式橋牌：第 1~16 副身價循環、發牌者每 4 副循環
+const VULN_CYCLE_16 = ["none", "ns", "ew", "both", "ns", "ew", "both", "none", "ew", "both", "none", "ns", "both", "none", "ns", "ew"];
+const DEALER_CYCLE_4 = ["N", "E", "S", "W"];
+
+const STR = {
+  "zh-Hant": {
+    page_title: "牌局與叫牌排版工作台",
+    banner_h1: "🍁 牌局與叫牌排版工作台",
+    banner_p: "免登入 · 即時預覽 · 一鍵下載出版級 PNG",
+    guide_title: "📖 輸入說明 · 快速對照鍵（第一次使用請先看）",
+    guide_html: `<table><tr><th>區塊</th><th>怎麼填</th></tr>
+<tr><td><b>① 基本資訊</b></td><td>賽事名稱、場次、發牌編號。<b>勾選「依牌號自動帶入」後不用選發牌者／身價</b>——標準複式橋牌 16 副循環表會自動算好，超過 16 副會自動重新循環（17=1、18=2…）</td></tr>
+<tr><td><b>② 四家手牌</b></td><td>每家 ♠♥♦♣ 各一格，直接打點數如 <code>AKQ</code> 或 <code>A K Q</code>；<code>10</code> 自動轉 <code>T</code>；<b>缺門打 <code>--</code></b></td></tr>
+<tr><td><b>③ 叫牌區</b></td><td>室別標題、四席選手姓名、叫牌序列（<b>每行一輪</b>、空白分隔、<code>P</code>=Pass <code>X</code>=Dbl <code>XX</code>=Rdbl）、叫牌註解；可勾選「顯示第二段叫牌記錄」再加一份（例如公開室 / 關閉室對照）</td></tr></table>
+<p>叫牌永遠從「<b>發牌者</b>」開始，系統會自動把叫品對齊正確欄位。改好任一欄位，右側預覽即時更新 → 按「📸 產生並下載」下載 PNG。</p>`,
+    btn_load_sample: "🎴 載入範例牌局", btn_clear_all: "🧹 全部清空",
+    edit_hint: "👇 下面每一格都可以點進去輸入／修改；框內的範例文字只是提示，一打字就會被取代。",
+    h_section1: "① 基本資訊",
+    f_title: "賽事名稱", ph_title: "例：2026 中華橋協秋季公開賽",
+    f_session: "場次", ph_session: "例：第 3 循環",
+    f_board: "發牌編號", ph_board: "例：18",
+    auto_dv_label: "🔢 依牌號自動帶入發牌者與身價（標準 16 副循環）",
+    auto_dv_result: "✅ 第 {n} 副　→　發牌者 <b>{seat}（{code}）</b>　·　身價 <b>{vuln}</b>{wrap}",
+    auto_dv_wrap: "　（= 第 {m} 副的標準循環）",
+    auto_dv_invalid: "尚未輸入有效牌號，請先輸入發牌編號，或取消勾選改手動選擇。",
+    f_dealer: "發牌者 (Dealer)", f_vuln: "身價 (Vulnerability)",
+    h_section2: "② 四家手牌　·　缺門請輸入 <code>--</code>",
+    seat_hand_heading: "{seat}家 {en}",
+    h_section3: "③ 叫牌區",
+    f_room: "室別標題", ph_room: "例：公開室 Open Room",
+    first_seat_caption: "開叫席位跟著發牌者：{seat}（{code}）先叫",
+    names_caption: "選手席位姓名",
+    f_name: "{seat} 選手", ph_name: "選填",
+    f_bidding: "多行文字叫牌序列（每行一輪；空白分隔；P=Pass、X=Dbl、XX=Rdbl）",
+    ph_bidding: "1NT  P  3NT  P\nP  P",
+    f_notes: "叫牌註解備註（每行一則）",
+    ph_notes: "1NT：15–17 大牌點，平均牌型\n3NT：北家有把握的一擊到位",
+    show_room2_label: "➕ 顯示第二段叫牌記錄（例如公開室 / 關閉室各一份）",
+    room2_heading: "第二段叫牌記錄",
+    f_room2: "室別標題２", ph_room2: "例：關閉室 Closed Room",
+    names2_caption: "選手席位姓名２",
+    f_name2: "{seat} 選手２",
+    f_bidding2: "多行文字叫牌序列２（同一副牌，第二段各自的叫牌）",
+    ph_bidding2: "P  P  1S  P\n2H  P  4H  P\nP  P",
+    f_notes2: "叫牌註解備註２（每行一則）",
+    h_preview: "🍁 即時預覽 · 下載",
+    export_caption: "圖在你的瀏覽器直接產生（約 300DPI 高解析度），不需伺服器。",
+    export_cloud_on: "　☁️ 每張圖也會自動送進「金牌橋藝教室」的雲端硬碟收藏。",
+    footer: "🍁 金牌橋藝教室🍁",
+    err_banner: "⚠️ 牌局有誤，請修正後才能匯出：",
+    err_invalid_char: "{seat}家 {suit} 輸入「{raw}」含無法辨識的字元「{bad}」，請修正",
+    err_dup_same_seat: "{seat}家 {suit} 的 {rank} 重複輸入了 {n} 次",
+    err_dup_cross_seat: "{suit} {rank} 同時出現在 {names}，同一張牌只能屬於一家",
+    err_over13: "{seat}家 目前共 {n} 張牌，超過 13 張上限，請刪掉多的牌",
+    seat_join_sep: "、", seat_with_suffix: "{seat}家",
+    card_title_fallback: "橋牌牌局", card_board: "第 {n} 副", card_dealer: "發牌 {seat}", card_vuln: "身價 {vuln}",
+    card_bidding_title: "叫牌記錄 · Bidding", card_notes_title: "叫牌註解",
+    js_export_btn: "📸 產生並下載牌局叫牌圖 (PNG)",
+    js_generating: "產生中…（首次約需數秒）",
+    js_success_prefix: "✅ 已產生 ", js_success_suffix: "　（沒自動下載的話，長按 / 右鍵下方縮圖另存）",
+    js_cloud_saved: "　·　☁️ 已送入雲端硬碟收藏", js_cloud_unconfirmed: "　·　☁️ 已送出（雲端狀態無法確認）",
+    js_failed_prefix: "產生失敗：",
+    js_error_panel_title: "⚠️ 請先修正牌局才能匯出",
+    ex_title: "2026 中華橋協秋季公開賽", ex_session: "第 3 循環", ex_room: "公開室 Open Room",
+    ex_n: "王小明", ex_s: "李大華", ex_bidding: "1NT  P  3NT  P\nP  P",
+    ex_notes: "1NT：15–17 大牌點，平均牌型\n3NT：北家有把握的一擊到位",
+  },
+  "zh-Hans": {
+    page_title: "牌局与叫牌排版工作台",
+    banner_h1: "🍁 牌局与叫牌排版工作台",
+    banner_p: "免登录 · 即时预览 · 一键下载出版级 PNG",
+    guide_title: "📖 输入说明 · 快速对照键（第一次使用请先看）",
+    guide_html: `<table><tr><th>区块</th><th>怎么填</th></tr>
+<tr><td><b>① 基本信息</b></td><td>赛事名称、场次、发牌编号。<b>勾选「依牌号自动带入」后不用选发牌者／身价</b>——标准复式桥牌 16 副循环表会自动算好，超过 16 副会自动重新循环（17=1、18=2…）</td></tr>
+<tr><td><b>② 四家手牌</b></td><td>每家 ♠♥♦♣ 各一格，直接打点数如 <code>AKQ</code> 或 <code>A K Q</code>；<code>10</code> 自动转 <code>T</code>；<b>缺门打 <code>--</code></b></td></tr>
+<tr><td><b>③ 叫牌区</b></td><td>室别标题、四席选手姓名、叫牌序列（<b>每行一轮</b>、空白分隔、<code>P</code>=Pass <code>X</code>=Dbl <code>XX</code>=Rdbl）、叫牌注解；可勾选「显示第二段叫牌记录」再加一份（例如公开室 / 闭室对照）</td></tr></table>
+<p>叫牌永远从「<b>发牌者</b>」开始，系统会自动把叫品对齐正确栏位。改好任一栏位，右侧预览即时更新 → 按「📸 生成并下载」下载 PNG。</p>`,
+    btn_load_sample: "🎴 载入范例牌局", btn_clear_all: "🧹 全部清空",
+    edit_hint: "👇 下面每一格都可以点进去输入／修改；框内的范例文字只是提示，一打字就会被取代。",
+    h_section1: "① 基本信息",
+    f_title: "赛事名称", ph_title: "例：2026 中华桥协秋季公开赛",
+    f_session: "场次", ph_session: "例：第 3 循环",
+    f_board: "发牌编号", ph_board: "例：18",
+    auto_dv_label: "🔢 依牌号自动带入发牌者与身价（标准 16 副循环）",
+    auto_dv_result: "✅ 第 {n} 副　→　发牌者 <b>{seat}（{code}）</b>　·　身价 <b>{vuln}</b>{wrap}",
+    auto_dv_wrap: "　（= 第 {m} 副的标准循环）",
+    auto_dv_invalid: "尚未输入有效牌号，请先输入发牌编号，或取消勾选改手动选择。",
+    f_dealer: "发牌者 (Dealer)", f_vuln: "身价 (Vulnerability)",
+    h_section2: "② 四家手牌　·　缺门请输入 <code>--</code>",
+    seat_hand_heading: "{seat}家 {en}",
+    h_section3: "③ 叫牌区",
+    f_room: "室别标题", ph_room: "例：公开室 Open Room",
+    first_seat_caption: "开叫席位跟着发牌者：{seat}（{code}）先叫",
+    names_caption: "选手席位姓名",
+    f_name: "{seat} 选手", ph_name: "选填",
+    f_bidding: "多行文字叫牌序列（每行一轮；空白分隔；P=Pass、X=Dbl、XX=Rdbl）",
+    ph_bidding: "1NT  P  3NT  P\nP  P",
+    f_notes: "叫牌注解备注（每行一则）",
+    ph_notes: "1NT：15–17 大牌点，平均牌型\n3NT：北家有把握的一击到位",
+    show_room2_label: "➕ 显示第二段叫牌记录（例如公开室 / 闭室各一份）",
+    room2_heading: "第二段叫牌记录",
+    f_room2: "室别标题２", ph_room2: "例：闭室 Closed Room",
+    names2_caption: "选手席位姓名２",
+    f_name2: "{seat} 选手２",
+    f_bidding2: "多行文字叫牌序列２（同一副牌，第二段各自的叫牌）",
+    ph_bidding2: "P  P  1S  P\n2H  P  4H  P\nP  P",
+    f_notes2: "叫牌注解备注２（每行一则）",
+    h_preview: "🍁 即时预览 · 下载",
+    export_caption: "图在你的浏览器直接生成（约 300DPI 高分辨率），不需服务器。",
+    export_cloud_on: "　☁️ 每张图也会自动送进「金牌橋藝教室」的云端硬盘收藏。",
+    footer: "🍁 金牌橋藝教室🍁",
+    err_banner: "⚠️ 牌局有误，请修正后才能导出：",
+    err_invalid_char: "{seat}家 {suit} 输入「{raw}」含无法识别的字符「{bad}」，请修正",
+    err_dup_same_seat: "{seat}家 {suit} 的 {rank} 重复输入了 {n} 次",
+    err_dup_cross_seat: "{suit} {rank} 同时出现在 {names}，同一张牌只能属于一家",
+    err_over13: "{seat}家 目前共 {n} 张牌，超过 13 张上限，请删掉多的牌",
+    seat_join_sep: "、", seat_with_suffix: "{seat}家",
+    card_title_fallback: "桥牌牌局", card_board: "第 {n} 副", card_dealer: "发牌 {seat}", card_vuln: "身价 {vuln}",
+    card_bidding_title: "叫牌记录 · Bidding", card_notes_title: "叫牌注解",
+    js_export_btn: "📸 生成并下载牌局叫牌图 (PNG)",
+    js_generating: "生成中…（首次约需数秒）",
+    js_success_prefix: "✅ 已生成 ", js_success_suffix: "　（没自动下载的话，长按 / 右键下方缩图另存）",
+    js_cloud_saved: "　·　☁️ 已送入云端硬盘收藏", js_cloud_unconfirmed: "　·　☁️ 已送出（云端状态无法确认）",
+    js_failed_prefix: "生成失败：",
+    js_error_panel_title: "⚠️ 请先修正牌局才能导出",
+    ex_title: "2026 中华桥协秋季公开赛", ex_session: "第 3 循环", ex_room: "公开室 Open Room",
+    ex_n: "王小明", ex_s: "李大华", ex_bidding: "1NT  P  3NT  P\nP  P",
+    ex_notes: "1NT：15–17 大牌点，平均牌型\n3NT：北家有把握的一击到位",
+  },
+  en: {
+    page_title: "Bridge Deal & Auction Studio",
+    banner_h1: "🍁 Bridge Deal & Auction Studio",
+    banner_p: "No login · Live preview · One-click publication-grade PNG",
+    guide_title: "📖 Quick input guide (read this first)",
+    guide_html: `<table><tr><th>Section</th><th>How to fill it in</th></tr>
+<tr><td><b>① Basics</b></td><td>Event name, session, board number. <b>Check "Auto-fill from board number"</b> and you won't need to pick dealer/vulnerability — the standard 16-board duplicate cycle is calculated for you, wrapping past 16 (17=1, 18=2, …)</td></tr>
+<tr><td><b>② The four hands</b></td><td>One box per suit ♠♥♦♣ for each hand; type ranks like <code>AKQ</code> or <code>A K Q</code>; <code>10</code> becomes <code>T</code>; <b>use <code>--</code> for a void</b></td></tr>
+<tr><td><b>③ Auction</b></td><td>Room label, player names, the auction (<b>one round per line</b>, space-separated, <code>P</code>=Pass <code>X</code>=Dbl <code>XX</code>=Rdbl), and notes; check "Show a second auction record" to add one more (e.g. Open Room / Closed Room)</td></tr></table>
+<p>The auction always starts with the <b>dealer</b> — calls are lined up under the right seat automatically. Edit any field and the preview updates live → click <b>📸 Generate &amp; Download</b> to get the PNG.</p>`,
+    btn_load_sample: "🎴 Load sample deal", btn_clear_all: "🧹 Clear all",
+    edit_hint: "👇 Every box below is editable — the example text inside a box is just a hint and disappears as soon as you type.",
+    h_section1: "① Basics",
+    f_title: "Event name", ph_title: "e.g. 2026 Autumn Open Teams",
+    f_session: "Session", ph_session: "e.g. Round 3",
+    f_board: "Board number", ph_board: "e.g. 18",
+    auto_dv_label: "🔢 Auto-fill dealer & vulnerability from board number (standard 16-board cycle)",
+    auto_dv_result: "✅ Board {n} → Dealer <b>{seat} ({code})</b> · Vul <b>{vuln}</b>{wrap}",
+    auto_dv_wrap: "  (= same as standard board {m})",
+    auto_dv_invalid: "No valid board number yet — enter one above, or uncheck this to choose manually.",
+    f_dealer: "Dealer", f_vuln: "Vulnerability",
+    h_section2: "② The four hands  ·  use <code>--</code> for a void",
+    seat_hand_heading: "{seat}",
+    h_section3: "③ Auction",
+    f_room: "Room label", ph_room: "e.g. Open Room",
+    first_seat_caption: "Opening seat follows the dealer: {seat} ({code}) bids first",
+    names_caption: "Player names by seat",
+    f_name: "{seat} player", ph_name: "optional",
+    f_bidding: "Auction — one round per line; space-separated; P=Pass, X=Dbl, XX=Rdbl",
+    ph_bidding: "1NT  P  3NT  P\nP  P",
+    f_notes: "Auction notes (one per line)",
+    ph_notes: "1NT: 15–17 HCP, balanced\n3NT: to play",
+    show_room2_label: "➕ Show a second auction record (e.g. Open Room / Closed Room)",
+    room2_heading: "Second auction record",
+    f_room2: "Room label 2", ph_room2: "e.g. Closed Room",
+    names2_caption: "Player names by seat (2)",
+    f_name2: "{seat} player 2",
+    f_bidding2: "Auction 2 (same deal, second room's own auction)",
+    ph_bidding2: "P  P  1S  P\n2H  P  4H  P\nP  P",
+    f_notes2: "Auction notes 2 (one per line)",
+    h_preview: "🍁 Live preview · Download",
+    export_caption: "Rendered right in your browser (≈300 DPI) — no server needed.",
+    export_cloud_on: "  ☁️ Every export is also saved to the shared Drive collection.",
+    footer: "🍁 金牌橋藝教室🍁",
+    err_banner: "⚠️ The deal has errors — please fix before exporting:",
+    err_invalid_char: "{seat} {suit}: \"{raw}\" has an unrecognized character \"{bad}\" — please fix",
+    err_dup_same_seat: "{seat} {suit}: {rank} was entered {n} times",
+    err_dup_cross_seat: "{suit} {rank} appears in both {names} — a card can only belong to one hand",
+    err_over13: "{seat} currently has {n} cards — over the 13-card limit, please remove the extras",
+    seat_join_sep: " and ", seat_with_suffix: "{seat}",
+    card_title_fallback: "Bridge Deal", card_board: "Board {n}", card_dealer: "Dealer {seat}", card_vuln: "Vul {vuln}",
+    card_bidding_title: "Auction", card_notes_title: "Notes",
+    js_export_btn: "📸 Generate & Download Deal Image (PNG)",
+    js_generating: "Generating… (first time may take a few seconds)",
+    js_success_prefix: "✅ Generated ", js_success_suffix: "  (if it didn't auto-download, long-press / right-click the thumbnail below to save)",
+    js_cloud_saved: "  ·  ☁️ Saved to the cloud collection", js_cloud_unconfirmed: "  ·  ☁️ Sent (cloud status unconfirmed)",
+    js_failed_prefix: "Generation failed: ",
+    js_error_panel_title: "⚠️ Please fix the deal before exporting",
+    ex_title: "2026 Autumn Open Teams", ex_session: "Round 3", ex_room: "Open Room",
+    ex_n: "A. Smith", ex_s: "B. Jones", ex_bidding: "1NT  P  3NT  P\nP  P",
+    ex_notes: "1NT: 15–17 HCP, balanced\n3NT: to play",
+  },
+  it: {
+    page_title: "Studio Smazzate e Licitazioni",
+    banner_h1: "🍁 Studio Smazzate e Licitazioni",
+    banner_p: "Senza login · Anteprima live · PNG di livello editoriale in un clic",
+    guide_title: "📖 Guida rapida (leggi prima di iniziare)",
+    guide_html: `<table><tr><th>Sezione</th><th>Cosa inserire</th></tr>
+<tr><td><b>① Dati base</b></td><td>Nome del torneo, turno, numero di smazzata. <b>Spunta "Compila automaticamente"</b> e non serve scegliere mazziere/vulnerabilità: vengono calcolati secondo il ciclo standard a 16 smazzate, che si ripete oltre la 16ª (17=1, 18=2, …)</td></tr>
+<tr><td><b>② Le quattro mani</b></td><td>Una casella per seme ♠♥♦♣ per ogni mano; scrivi le carte come <code>AKQ</code> o <code>A K Q</code>; <code>10</code> diventa <code>T</code>; <b>usa <code>--</code> per il vuoto (void)</b></td></tr>
+<tr><td><b>③ Licitazione</b></td><td>Titolo della sala, nomi dei giocatori, licitazione (<b>un giro per riga</b>, separata da spazi, <code>P</code>=Passo <code>X</code>=Contro <code>XX</code>=Surcontro), e note; spunta "Mostra una seconda licitazione" per aggiungerne un'altra (es. Sala Aperta / Sala Chiusa). Per il senza atout puoi scrivere <code>SA</code> o <code>NT</code>.</td></tr></table>
+<p>La licitazione parte sempre dal <b>mazziere</b> — le chiamate vengono allineate automaticamente sotto la mano giusta. Modifica un campo qualsiasi e l'anteprima si aggiorna subito → premi <b>📸 Genera e Scarica</b> per il PNG.</p>`,
+    btn_load_sample: "🎴 Carica smazzata di esempio", btn_clear_all: "🧹 Cancella tutto",
+    edit_hint: "👇 Ogni casella qui sotto è modificabile — il testo di esempio è solo un suggerimento e scompare appena scrivi.",
+    h_section1: "① Dati base",
+    f_title: "Nome del torneo", ph_title: "es. Campionato Autunnale 2026",
+    f_session: "Turno", ph_session: "es. Turno 3",
+    f_board: "Numero smazzata", ph_board: "es. 18",
+    auto_dv_label: "🔢 Compila automaticamente mazziere e vulnerabilità (ciclo standard a 16 smazzate)",
+    auto_dv_result: "✅ Smazzata {n} → Mazziere <b>{seat} ({code})</b> · Vulnerabilità <b>{vuln}</b>{wrap}",
+    auto_dv_wrap: "  (= come la smazzata standard {m})",
+    auto_dv_invalid: "Nessun numero di smazzata valido — inseriscine uno sopra, oppure deseleziona per scegliere manualmente.",
+    f_dealer: "Mazziere", f_vuln: "Vulnerabilità",
+    h_section2: "② Le quattro mani  ·  usa <code>--</code> per il vuoto",
+    seat_hand_heading: "{seat}",
+    h_section3: "③ Licitazione",
+    f_room: "Titolo della sala", ph_room: "es. Sala Aperta",
+    first_seat_caption: "Apre il mazziere: {seat} ({code}) dichiara per primo",
+    names_caption: "Nomi dei giocatori",
+    f_name: "Giocatore {seat}", ph_name: "facoltativo",
+    f_bidding: "Licitazione — un giro per riga; separata da spazi; P=Passo, X=Contro, XX=Surcontro",
+    ph_bidding: "1SA  P  3SA  P\nP  P",
+    f_notes: "Note sulla licitazione (una per riga)",
+    ph_notes: "1SA: 15–17 punti onori, mano bilanciata\n3SA: contratto di manche",
+    show_room2_label: "➕ Mostra una seconda licitazione (es. Sala Aperta / Sala Chiusa)",
+    room2_heading: "Seconda licitazione",
+    f_room2: "Titolo della sala 2", ph_room2: "es. Sala Chiusa",
+    names2_caption: "Nomi dei giocatori (2)",
+    f_name2: "Giocatore {seat} 2",
+    f_bidding2: "Licitazione 2 (stessa smazzata, licitazione della seconda sala)",
+    ph_bidding2: "P  P  1S  P\n2H  P  4H  P\nP  P",
+    f_notes2: "Note sulla licitazione 2 (una per riga)",
+    h_preview: "🍁 Anteprima live · Download",
+    export_caption: "Immagine generata direttamente nel browser (≈300 DPI) — nessun server richiesto.",
+    export_cloud_on: "  ☁️ Ogni esportazione viene salvata anche nella raccolta cloud condivisa.",
+    footer: "🍁 金牌橋藝教室🍁",
+    err_banner: "⚠️ La smazzata contiene errori, correggi prima di esportare:",
+    err_invalid_char: "{seat} {suit}: «{raw}» contiene un carattere non riconosciuto «{bad}», correggilo",
+    err_dup_same_seat: "{seat} {suit}: {rank} è stato inserito {n} volte",
+    err_dup_cross_seat: "{suit} {rank} risulta in più mani ({names}): una carta può appartenere a una sola mano",
+    err_over13: "{seat} ha attualmente {n} carte, oltre il limite di 13: rimuovi quelle in eccesso",
+    seat_join_sep: " e ", seat_with_suffix: "{seat}",
+    card_title_fallback: "Smazzata di Bridge", card_board: "Smazzata {n}", card_dealer: "Mazziere {seat}", card_vuln: "Vul {vuln}",
+    card_bidding_title: "Licitazione", card_notes_title: "Note",
+    js_export_btn: "📸 Genera e Scarica l'Immagine (PNG)",
+    js_generating: "Generazione in corso… (la prima volta richiede qualche secondo)",
+    js_success_prefix: "✅ Generato ", js_success_suffix: "  (se non si scarica automaticamente, tieni premuto / clic destro sulla miniatura qui sotto per salvare)",
+    js_cloud_saved: "  ·  ☁️ Salvato nella raccolta cloud", js_cloud_unconfirmed: "  ·  ☁️ Inviato (stato cloud non confermato)",
+    js_failed_prefix: "Generazione fallita: ",
+    js_error_panel_title: "⚠️ Correggi la smazzata prima di esportare",
+    ex_title: "Campionato Autunnale 2026", ex_session: "Turno 3", ex_room: "Sala Aperta",
+    ex_n: "M. Rossi", ex_s: "L. Bianchi", ex_bidding: "1SA  P  3SA  P\nP  P",
+    ex_notes: "1SA: 15–17 punti onori, mano bilanciata\n3SA: contratto di manche",
+  },
+  fr: {
+    page_title: "Atelier de Donnes et Enchères",
+    banner_h1: "🍁 Atelier de Donnes et Enchères",
+    banner_p: "Sans connexion · Aperçu en direct · PNG qualité éditoriale en un clic",
+    guide_title: "📖 Guide rapide (à lire avant de commencer)",
+    guide_html: `<table><tr><th>Section</th><th>Comment remplir</th></tr>
+<tr><td><b>① Informations de base</b></td><td>Nom du tournoi, séance, numéro de donne. <b>Cochez « Remplissage automatique »</b> et vous n'aurez pas à choisir le donneur ni la vulnérabilité — le cycle standard à 16 donnes est calculé automatiquement et recommence après la 16ᵉ (17=1, 18=2, …)</td></tr>
+<tr><td><b>② Les quatre mains</b></td><td>Une case par couleur ♠♥♦♣ pour chaque main ; tapez les cartes comme <code>AKQ</code> ou <code>A K Q</code> ; <code>10</code> devient <code>T</code> ; <b>utilisez <code>--</code> pour une chicane</b></td></tr>
+<tr><td><b>③ Enchères</b></td><td>Titre de la salle, noms des joueurs, les enchères (<b>un tour par ligne</b>, séparées par des espaces, <code>P</code>=Passe <code>X</code>=Contre <code>XX</code>=Surcontre), et les notes ; cochez « Afficher une deuxième série d'enchères » pour en ajouter une (ex. Salle Ouverte / Salle Fermée). Pour le sans-atout, tapez <code>SA</code> ou <code>NT</code>.</td></tr></table>
+<p>Les enchères commencent toujours par le <b>donneur</b> — les annonces sont alignées automatiquement sous la bonne main. Modifiez n'importe quel champ et l'aperçu se met à jour en direct → cliquez sur <b>📸 Générer et Télécharger</b> pour obtenir le PNG.</p>`,
+    btn_load_sample: "🎴 Charger une donne d'exemple", btn_clear_all: "🧹 Tout effacer",
+    edit_hint: "👇 Chaque case ci-dessous est modifiable — le texte d'exemple n'est qu'une indication et disparaît dès que vous tapez.",
+    h_section1: "① Informations de base",
+    f_title: "Nom du tournoi", ph_title: "ex. Championnat d'Automne 2026",
+    f_session: "Séance", ph_session: "ex. Tour 3",
+    f_board: "Numéro de donne", ph_board: "ex. 18",
+    auto_dv_label: "🔢 Remplissage automatique du donneur et de la vulnérabilité (cycle standard à 16 donnes)",
+    auto_dv_result: "✅ Donne {n} → Donneur <b>{seat} ({code})</b> · Vulnérabilité <b>{vuln}</b>{wrap}",
+    auto_dv_wrap: "  (= identique à la donne standard {m})",
+    auto_dv_invalid: "Aucun numéro de donne valide — saisissez-en un ci-dessus, ou décochez pour choisir manuellement.",
+    f_dealer: "Donneur", f_vuln: "Vulnérabilité",
+    h_section2: "② Les quatre mains  ·  utilisez <code>--</code> pour une chicane",
+    seat_hand_heading: "{seat}",
+    h_section3: "③ Enchères",
+    f_room: "Titre de la salle", ph_room: "ex. Salle Ouverte",
+    first_seat_caption: "Le donneur ouvre : {seat} ({code}) parle en premier",
+    names_caption: "Noms des joueurs",
+    f_name: "Joueur {seat}", ph_name: "facultatif",
+    f_bidding: "Enchères — un tour par ligne ; séparées par des espaces ; P=Passe, X=Contre, XX=Surcontre",
+    ph_bidding: "1SA  P  3SA  P\nP  P",
+    f_notes: "Notes sur les enchères (une par ligne)",
+    ph_notes: "1SA : 15–17 points d'honneur, main régulière\n3SA : contrat de manche",
+    show_room2_label: "➕ Afficher une deuxième série d'enchères (ex. Salle Ouverte / Salle Fermée)",
+    room2_heading: "Deuxième série d'enchères",
+    f_room2: "Titre de la salle 2", ph_room2: "ex. Salle Fermée",
+    names2_caption: "Noms des joueurs (2)",
+    f_name2: "Joueur {seat} 2",
+    f_bidding2: "Enchères 2 (même donne, enchères propres à la seconde salle)",
+    ph_bidding2: "P  P  1S  P\n2H  P  4H  P\nP  P",
+    f_notes2: "Notes sur les enchères 2 (une par ligne)",
+    h_preview: "🍁 Aperçu en direct · Téléchargement",
+    export_caption: "Image générée directement dans votre navigateur (≈300 DPI) — aucun serveur requis.",
+    export_cloud_on: "  ☁️ Chaque export est aussi enregistré dans la collection cloud partagée.",
+    footer: "🍁 金牌橋藝教室🍁",
+    err_banner: "⚠️ La donne contient des erreurs, merci de corriger avant d'exporter :",
+    err_invalid_char: "{seat} {suit} : « {raw} » contient un caractère non reconnu « {bad} », merci de corriger",
+    err_dup_same_seat: "{seat} {suit} : {rank} a été saisi {n} fois",
+    err_dup_cross_seat: "{suit} {rank} apparaît à la fois chez {names} : une carte ne peut appartenir qu'à une seule main",
+    err_over13: "{seat} a actuellement {n} cartes, au-delà de la limite de 13 : merci de retirer les cartes en trop",
+    seat_join_sep: " et ", seat_with_suffix: "{seat}",
+    card_title_fallback: "Donne de Bridge", card_board: "Donne {n}", card_dealer: "Donneur {seat}", card_vuln: "Vul {vuln}",
+    card_bidding_title: "Enchères", card_notes_title: "Notes",
+    js_export_btn: "📸 Générer et Télécharger l'Image (PNG)",
+    js_generating: "Génération en cours… (la première fois prend quelques secondes)",
+    js_success_prefix: "✅ Généré ", js_success_suffix: "  (si le téléchargement ne démarre pas, appui long / clic droit sur la miniature ci-dessous pour enregistrer)",
+    js_cloud_saved: "  ·  ☁️ Enregistré dans la collection cloud", js_cloud_unconfirmed: "  ·  ☁️ Envoyé (état du cloud non confirmé)",
+    js_failed_prefix: "Échec de la génération : ",
+    js_error_panel_title: "⚠️ Corrigez la donne avant d'exporter",
+    ex_title: "Championnat d'Automne 2026", ex_session: "Tour 3", ex_room: "Salle Ouverte",
+    ex_n: "P. Martin", ex_s: "J. Dubois", ex_bidding: "1SA  P  3SA  P\nP  P",
+    ex_notes: "1SA : 15–17 points d'honneur, main régulière\n3SA : contrat de manche",
+  },
+};
+
+function fmt(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)); }
+
+// ---------------------------------------------------------------- 牌號 / 手牌 / 叫牌
+function parseBoard(raw) {
+  raw = String(raw || "").trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!/^\d+$/.test(raw)) return null;
+  const n = parseInt(raw, 10);
+  return n > 0 ? n : null;
+}
+const RANKS = "AKQJT98765432";
+function cleanHolding(raw) {
+  raw = String(raw || "").trim();
+  if (["", "-", "--", "—", "void", "VOID"].includes(raw)) return "—";
+  raw = raw.toUpperCase().replace(/10/g, "T").replace(/[^AKQJT2-9]/g, "");
+  if (!raw) return "—";
+  return [...raw].sort((a, b) => RANKS.indexOf(a) - RANKS.indexOf(b)).join(" ");
+}
+const VOID_TOKENS = new Set(["", "-", "--", "—", "VOID"]);
+function parseStrict(raw) {
+  raw = String(raw || "").trim();
+  if (VOID_TOKENS.has(raw.toUpperCase())) return [[], []];
+  raw = raw.toUpperCase().replace(/10/g, "T");
+  const valid = [], invalid = [];
+  for (const ch of raw) {
+    if (RANKS.includes(ch)) valid.push(ch);
+    else if (" ,\t".includes(ch)) continue;
+    else invalid.push(ch);
+  }
+  return [valid, invalid];
+}
+function validateHands(hands, lang) {
+  const S = STR[lang], name = SEAT_NAME[lang], sym = dict(SUITS);
+  const errors = [], occ = new Map(), totals = { W: 0, N: 0, E: 0, S: 0 };
+  for (const seat of SEATS) {
+    for (const [k, s] of SUITS) {
+      const raw = hands[seat][k] || "";
+      const [valid, invalid] = parseStrict(raw);
+      if (invalid.length) {
+        const bad = [...new Set(invalid)].sort().join("");
+        errors.push(fmt(S.err_invalid_char, { seat: name[seat], suit: s, raw: esc(raw), bad: esc(bad) }));
+      }
+      totals[seat] += valid.length;
+      for (const r of valid) {
+        const key = k + r;
+        if (!occ.has(key)) occ.set(key, []);
+        occ.get(key).push(seat);
+      }
+    }
+  }
+  for (const [key, seats] of occ) {
+    if (seats.length <= 1) continue;
+    const suit = sym[key[0]], rank = key[1];
+    if (new Set(seats).size === 1) {
+      errors.push(fmt(S.err_dup_same_seat, { seat: name[seats[0]], suit, rank, n: seats.length }));
+    } else {
+      const names = seats.map(s => fmt(S.seat_with_suffix, { seat: name[s] })).join(S.seat_join_sep);
+      errors.push(fmt(S.err_dup_cross_seat, { suit, rank, names }));
+    }
+  }
+  for (const seat of SEATS) {
+    if (totals[seat] > 13) errors.push(fmt(S.err_over13, { seat: name[seat], n: totals[seat] }));
+  }
+  return errors;
+}
+const CALL_ALIASES = { P: "Pass", PASS: "Pass", "-": "Pass", X: "Dbl", DBL: "Dbl", DOUBLE: "Dbl", XX: "Rdbl", RDBL: "Rdbl", REDOUBLE: "Rdbl" };
+function fmtCall(token, lang) {
+  const t = token.trim();
+  if (!t) return "";
+  const up = t.toUpperCase();
+  if (CALL_ALIASES[up]) {
+    const l = CALL_ALIASES[up];
+    return `<span class="${l === "Pass" ? "call-pass" : "call-x"}">${l}</span>`;
+  }
+  let m = up.match(/^([1-7])(NT|SA|N)$/);
+  if (m) return `<span class="call-bid">${m[1]}<span class="nt">${NT_LABEL[lang]}</span></span>`;
+  m = up.match(/^([1-7])(S|H|D|C)$/);
+  if (m) return `<span class="call-bid">${m[1]}${suitPip(m[2], "pip pip-call")}</span>`;
+  return `<span class="call-bid">${esc(t)}</span>`;
+}
+function parseBidding(text, firstSeat, lang) {
+  const flat = [];
+  for (const line of String(text || "").split("\n")) {
+    for (const tok of line.trim().split(/[\s,]+/)) if (tok) flat.push(tok);
+  }
+  const cells = Array(SEATS.indexOf(firstSeat)).fill("").concat(flat.map(t => fmtCall(t, lang)));
+  const rows = [];
+  for (let i = 0; i < cells.length; i += 4) {
+    const chunk = cells.slice(i, i + 4);
+    while (chunk.length < 4) chunk.push("");
+    rows.push(chunk);
+  }
+  return rows.length ? rows : [["", "", "", ""]];
+}
+
+// ---------------------------------------------------------------- 卡片
+function handHtml(hand) {
+  return '<div class="hand">' + SUITS.map(([k]) =>
+    `<div class="hrow">${suitPip(k, "pip pip-hand")}<span class="cards">${cleanHolding(hand[k])}</span></div>`
+  ).join("") + "</div>";
+}
+function cardFont(lang) {
+  if (lang === "zh-Hant") return "'Noto Serif TC','Songti TC','Source Han Serif TC','Hiragino Mincho ProN','PingFang TC',Georgia,'Times New Roman',serif";
+  if (lang === "zh-Hans") return "'Noto Serif SC','Songti SC','Source Han Serif SC','Hiragino Sans GB','PingFang SC',Georgia,'Times New Roman',serif";
+  return "Georgia,'Times New Roman','Noto Serif TC',serif";
+}
+function buildCard(d, lang) {
+  const S = STR[lang], name = SEAT_NAME[lang];
+  const vuln = new Set(VULN_SEATS[d.vulnKey]);
+  const cc = seat => {
+    let cls = "cc";
+    if (vuln.has(seat)) cls += " cc-vuln";
+    if (seat === d.dealer) cls += " cc-dealer";
+    return `<div class="${cls}">${seat}${seat === d.dealer ? '<span class="cc-d">D</span>' : ""}</div>`;
+  };
+  const compass = `<div class="compass"><div class="compass-bg">${mapleSvg("#D4A373", 0.16, false)}</div>`
+    + `<div class="cc-row">${cc("N")}</div>`
+    + `<div class="cc-row cc-mid">${cc("W")}<div class="cc-hub">${esc(d.board) || "&nbsp;"}</div>${cc("E")}</div>`
+    + `<div class="cc-row">${cc("S")}</div></div>`;
+  const seatBox = s => `<div class="seat seat-${s.toLowerCase()}"><div class="seat-tag">${name[s]} ${s}</div>${handHtml(d.hands[s])}</div>`;
+  const grid = `<div class="diagram"><div class="wm">${mapleSvg("#BA181B", 0.06, false)}</div>`
+    + seatBox("N") + seatBox("W") + `<div class="mid">${compass}</div>` + seatBox("E") + seatBox("S") + "</div>";
+
+  const zh = lang === "zh-Hant" || lang === "zh-Hans";
+  const head = SEATS.map(s => zh ? `<th>${name[s]}<span class="th-en">${SEAT_NAME.en[s]}</span></th>` : `<th>${name[s]}</th>`).join("");
+  const section = (room, names, bidding, notes) => {
+    const nameRow = SEATS.map(s => `<td>${esc((names[s] || "").trim()) || "—"}</td>`).join("");
+    const body = parseBidding(bidding, d.dealer, lang).map((row, i) =>
+      `<tr class="${i % 2 ? "zebra" : ""}">` + row.map(c => `<td>${c}</td>`).join("") + "</tr>").join("");
+    const lines = String(notes || "").split("\n").map(x => x.trim()).filter(Boolean);
+    const noteBlock = lines.length
+      ? `<div class="notes"><div class="notes-h">${S.card_notes_title}</div><ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
+    const roomLine = (room || "").trim() ? `<div class="room">${esc(room.trim())}</div>` : "";
+    return `<div class="bidsec"><div class="bidsec-h"><span class="bh-leaf">${mapleSvg("#BA181B")}</span>${S.card_bidding_title} ${roomLine}</div>`
+      + `<table class="bidtable"><thead><tr>${head}</tr><tr class="names">${nameRow}</tr></thead><tbody>${body}</tbody></table>${noteBlock}</div>`;
+  };
+  let bidding = section(d.room, d.names, d.bidding, d.notes);
+  if (d.room2) bidding += section(d.room2.room, d.room2.names, d.room2.bidding, d.room2.notes);
+
+  const sub = [];
+  if (d.session) sub.push(esc(d.session));
+  if (d.board) sub.push(fmt(S.card_board, { n: esc(d.board) }));
+  sub.push(fmt(S.card_dealer, { seat: d.dealer }));
+  sub.push(fmt(S.card_vuln, { vuln: VULN_LABEL[lang][d.vulnKey] }));
+
+  return `<div class="card" id="card" lang="${lang}" style="font-family:${cardFont(lang)}">`
+    + `<header class="hdr"><span class="hdr-leaf l">${mapleSvg("#BA181B", 0.95)}</span>`
+    + `<div class="hdr-mid"><h1>${esc(d.title) || S.card_title_fallback}</h1><div class="subtitle">${sub.join(" · ")}</div></div>`
+    + `<span class="hdr-leaf r">${mapleSvg("#BA181B", 0.95)}</span></header>`
+    + windDivider("#D4A373") + grid + bidding
+    + `<footer class="ftr">${windDivider("#D4A373")}<span>金牌橋藝教室</span></footer></div>`;
+}
+
+// ---------------------------------------------------------------- 狀態
+const TEXT_KEYS = ["f_title", "f_session", "f_board", "f_room", "f_bidding", "f_notes",
+  "f_room2", "f_bidding2", "f_notes2",
+  ...SEATS.map(s => "nm_" + s), ...SEATS.map(s => "nm2_" + s),
+  ...SEATS.flatMap(s => SUITS.map(([k]) => `h_${s}_${k}`))];
+const DEFAULT_HANDS = {
+  N: { S: "A K Q", H: "K J 7 4", D: "A 6 3", C: "Q 8 2" },
+  E: { S: "J 9 5", H: "A Q 9", D: "K T 9 8", C: "K 7 5" },
+  S: { S: "T 8 6 4 2", H: "T 6 5", D: "7 4", C: "A J 3" },
+  W: { S: "7 3", H: "8 3 2", D: "Q J 5 2", C: "T 9 6 4" },
+};
+const STORE_KEY = "bridge-diagram-state-v1";
+let lang = "zh-Hant";
+let state = Object.fromEntries(TEXT_KEYS.map(k => [k, ""]));
+Object.assign(state, { f_auto_dv: true, f_dealer: "N", f_vuln: "ns", f_show_room2: false });
+
+function loadStored() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      if (saved.lang && STR[saved.lang]) lang = saved.lang;
+      for (const k of Object.keys(state)) if (k in (saved.state || {})) state[k] = saved.state[k];
+    }
+  } catch (e) { /* 無痕視窗或封鎖網站資料時略過 */ }
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q && STR[q]) lang = q;
+}
+function saveStored() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ lang, state })); } catch (e) { /* 略過 */ }
+}
+function derive() {
+  const bn = parseBoard(state.f_board);
+  if (state.f_auto_dv && bn) {
+    state.f_dealer = DEALER_CYCLE_4[(bn - 1) % 4];
+    state.f_vuln = VULN_CYCLE_16[(bn - 1) % 16];
+  }
+  return { bn, dealer: state.f_dealer, vulnKey: state.f_vuln };
+}
+function currentHands() {
+  const h = {};
+  for (const s of SEATS) { h[s] = {}; for (const [k] of SUITS) h[s][k] = state[`h_${s}_${k}`]; }
+  return h;
+}
+
+// ---------------------------------------------------------------- 介面
+const $ = id => document.getElementById(id);
+function field(key, label, ph, area = 0) {
+  const v = esc(state[key]);
+  const p = esc(ph || "");
+  const ctl = area
+    ? `<textarea data-k="${key}" rows="${area}" placeholder="${p}">${v}</textarea>`
+    : `<input type="text" data-k="${key}" value="${v}" placeholder="${p}" autocomplete="off">`;
+  return `<label class="fld"><span class="lbl">${label}</span>${ctl}</label>`;
+}
+function check(key, label) {
+  return `<label class="check"><input type="checkbox" data-c="${key}"${state[key] ? " checked" : ""}><span>${label}</span></label>`;
+}
+function renderChrome() {
+  const S = STR[lang];
+  document.documentElement.lang = lang;
+  document.title = S.page_title;
+  document.body.className = lang === "zh-Hant" ? "" : lang === "zh-Hans" ? "lang-zh-Hans" : "lang-latin";
+  $("langbar").innerHTML = LANGS.map(([c, l]) =>
+    `<button type="button" data-lang="${c}" class="${c === lang ? "active" : ""}" aria-pressed="${c === lang}">${l}</button>`).join("");
+  $("banner-h1").textContent = S.banner_h1;
+  $("banner-p").textContent = S.banner_p;
+  $("guide-title").textContent = S.guide_title;
+  $("guide-body").innerHTML = S.guide_html;
+  $("preview-h").textContent = S.h_preview;
+  $("dlbtn").textContent = S.js_export_btn;
+  $("export-caption").textContent = S.export_caption + (DRIVE_WEBHOOK ? S.export_cloud_on : "");
+  $("footer").textContent = S.footer;
+}
+function renderForm() {
+  const S = STR[lang], name = SEAT_NAME[lang];
+  let h = `<div class="btnrow"><button type="button" class="btn" id="btn-sample">${S.btn_load_sample}</button>`
+    + `<button type="button" class="btn" id="btn-clear">${S.btn_clear_all}</button></div>`
+    + `<p class="hint">${S.edit_hint}</p>`;
+  h += `<h2>${S.h_section1}</h2>`
+    + field("f_title", S.f_title, S.ph_title) + field("f_session", S.f_session, S.ph_session)
+    + field("f_board", S.f_board, S.ph_board)
+    + check("f_auto_dv", S.auto_dv_label) + `<div id="dv"></div>`;
+  h += `<h2>${S.h_section2}</h2>`;
+  for (const s of SEATS) {
+    h += `<div class="seat-h">${fmt(S.seat_hand_heading, { seat: name[s], en: SEAT_NAME.en[s] })}</div><div class="suits">`
+      + SUITS.map(([k]) => {
+        const key = `h_${s}_${k}`;
+        return `<label class="fld"><span class="lbl">${suitPip(k, "")}</span>`
+          + `<input type="text" data-k="${key}" value="${esc(state[key])}" placeholder="${DEFAULT_HANDS[s][k].replace(/ /g, "")}" autocomplete="off" autocapitalize="characters"></label>`;
+      }).join("") + "</div>";
+  }
+  h += `<div id="errs"></div>`;
+  h += `<h2>${S.h_section3}</h2>` + field("f_room", S.f_room, S.ph_room)
+    + `<p class="caption" id="opener"></p><p class="caption">${S.names_caption}</p>`
+    + `<div class="two">` + ["W", "E", "N", "S"].map(s => field("nm_" + s, fmt(S.f_name, { seat: name[s] }), S.ph_name)).join("") + "</div>"
+    + field("f_bidding", S.f_bidding, S.ph_bidding, 4) + field("f_notes", S.f_notes, S.ph_notes, 3)
+    + check("f_show_room2", S.show_room2_label);
+  if (state.f_show_room2) {
+    h += `<div class="room2"><div class="seat-h">${S.room2_heading}</div>` + field("f_room2", S.f_room2, S.ph_room2)
+      + `<p class="caption">${S.names2_caption}</p><div class="two">`
+      + ["W", "E", "N", "S"].map(s => field("nm2_" + s, fmt(S.f_name2, { seat: name[s] }), S.ph_name)).join("") + "</div>"
+      + field("f_bidding2", S.f_bidding2, S.ph_bidding2, 4) + field("f_notes2", S.f_notes2, "", 3) + "</div>";
+  }
+  $("form").innerHTML = h;
+}
+function renderDV(bn) {
+  const S = STR[lang], name = SEAT_NAME[lang];
+  let h = "";
+  if (state.f_auto_dv && bn) {
+    const wrap = bn > 16 ? fmt(S.auto_dv_wrap, { m: ((bn - 1) % 16) + 1 }) : "";
+    h = `<p class="caption">${fmt(S.auto_dv_result, { n: bn, seat: name[state.f_dealer], code: state.f_dealer, vuln: VULN_LABEL[lang][state.f_vuln], wrap })}</p>`;
+  } else {
+    if (state.f_auto_dv) h += `<p class="caption">${S.auto_dv_invalid}</p>`;
+    const pills = (group, opts, label, cur) => `<fieldset><legend>${label}</legend><div class="pills">`
+      + opts.map(([v, l]) => `<label><input type="radio" name="${group}" value="${v}"${v === cur ? " checked" : ""}>${l}</label>`).join("")
+      + "</div></fieldset>";
+    h += `<div class="radios">`
+      + pills("f_dealer", SEATS.map(s => [s, name[s]]), S.f_dealer, state.f_dealer)
+      + pills("f_vuln", VULN_KEYS.map(k => [k, VULN_LABEL[lang][k]]), S.f_vuln, state.f_vuln) + "</div>";
+  }
+  $("dv").innerHTML = h;
+}
+
+function update() {
+  const S = STR[lang], name = SEAT_NAME[lang];
+  const { bn, dealer, vulnKey } = derive();
+  renderDV(bn);
+  $("opener").textContent = fmt(S.first_seat_caption, { seat: name[dealer], code: dealer });
+  const errors = validateHands(currentHands(), lang);
+  $("errs").innerHTML = errors.length
+    ? `<div class="errbox" role="alert"><b>${S.err_banner}</b><ul>${errors.map(e => `<li>${e}</li>`).join("")}</ul></div>` : "";
+  $("xerr").innerHTML = errors.length
+    ? `<div class="errbox"><b>${S.js_error_panel_title}</b><ul>${errors.map(e => `<li>${e}</li>`).join("")}</ul></div>` : "";
+  $("dlbtn").hidden = errors.length > 0;
+
+  const names = {}, names2 = {};
+  for (const s of SEATS) { names[s] = state["nm_" + s]; names2[s] = state["nm2_" + s]; }
+  $("scaler").innerHTML = buildCard({
+    title: state.f_title, session: state.f_session, board: String(state.f_board || "").trim(),
+    dealer, vulnKey, hands: currentHands(),
+    room: state.f_room, names, bidding: state.f_bidding, notes: state.f_notes,
+    room2: state.f_show_room2 ? { room: state.f_room2, names: names2, bidding: state.f_bidding2, notes: state.f_notes2 } : null,
+  }, lang);
+  fitPreview();
+  saveStored();
+}
+function fitPreview() {
+  const fit = $("fit"), scaler = $("scaler"), card = $("card");
+  if (!card) return;
+  const s = Math.min(1, fit.clientWidth / card.offsetWidth);
+  scaler.style.transform = s < 1 ? `scale(${s})` : "";
+  scaler.style.margin = s < 1 ? "0" : "0 auto";
+  fit.style.height = Math.ceil(card.offsetHeight * s) + "px";
+}
+function renderAll() { renderChrome(); renderForm(); update(); }
+
+document.addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if (k) { state[k] = e.target.value; update(); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.c) {
+    state[t.dataset.c] = t.checked;
+    if (t.dataset.c === "f_show_room2") renderForm();
+    update();
+  } else if (t.type === "radio" && (t.name === "f_dealer" || t.name === "f_vuln")) {
+    state[t.name] = t.value; update();
+  }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.lang) { lang = b.dataset.lang; renderAll(); }
+  else if (b.id === "btn-sample") {
+    const S = STR[lang];
+    Object.assign(state, {
+      f_title: S.ex_title, f_session: S.ex_session, f_board: "1", f_dealer: "N", f_vuln: "none",
+      f_room: S.ex_room, nm_W: "", nm_N: S.ex_n, nm_E: "", nm_S: S.ex_s,
+      f_bidding: S.ex_bidding, f_notes: S.ex_notes,
+      f_room2: "", nm2_W: "", nm2_N: "", nm2_E: "", nm2_S: "", f_bidding2: "", f_notes2: "",
+    });
+    for (const s of SEATS) for (const [k] of SUITS) state[`h_${s}_${k}`] = DEFAULT_HANDS[s][k];
+    renderForm(); update();
+  } else if (b.id === "btn-clear") {
+    for (const k of TEXT_KEYS) state[k] = "";
+    renderForm(); update();
+  } else if (b.id === "dlbtn") { exportPng(); }
+});
+window.addEventListener("resize", fitPreview);
+
+// 只嵌入卡片上實際出現的字（Google Fonts text= 子集），避免把整套中文字型（數十 MB）塞進圖檔
+async function cardFontCss(card) {
+  const fam = lang === "zh-Hans" ? "Noto+Serif+SC" : "Noto+Serif+TC";
+  const chars = [...new Set(card.textContent.replace(/\s/g, ""))].join("");
+  let css = await (await fetch(`https://fonts.googleapis.com/css2?family=${fam}:wght@400;600;700;800&text=${encodeURIComponent(chars)}`)).text();
+  const urls = [...new Set(css.match(/https:\/\/fonts\.gstatic\.com\/[^)'"\s]+/g) || [])];
+  for (const u of urls) {
+    const blob = await (await fetch(u)).blob();
+    const data = await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = bad; fr.readAsDataURL(blob); });
+    css = css.split(u).join(data);
+  }
+  return css;
+}
+
+async function exportPng() {
+  const S = STR[lang], btn = $("dlbtn"), stat = $("xstat"), img = $("ximg");
+  btn.disabled = true;
+  stat.textContent = S.js_generating;
+  img.removeAttribute("src");
+  try {
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) { /* 略過 */ } }
+    const card = $("card");
+    let fontEmbedCSS = "";
+    try { fontEmbedCSS = await cardFontCss(card); } catch (e) { /* 抓不到字型就用裝置字型 */ }
+    const url = await htmlToImage.toPng(card, { pixelRatio: 3, backgroundColor: "#EFE6D8", cacheBust: true, fontEmbedCSS });
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    const name = `Bridge_Diagram_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    img.src = url;
+    stat.textContent = S.js_success_prefix + name + S.js_success_suffix;
+    if (DRIVE_WEBHOOK) {
+      const meta = [state.f_title, state.f_session, state.f_board ? fmt(S.card_board, { n: state.f_board }) : "", state.f_room, `[${lang}]`].filter(Boolean).join(" · ");
+      try {
+        await fetch(DRIVE_WEBHOOK, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ filename: name, mimeType: "image/png", data: url.split(",")[1], secret: DRIVE_SECRET, description: meta }),
+        });
+        stat.textContent += S.js_cloud_saved;
+      } catch (e) { stat.textContent += S.js_cloud_unconfirmed; }
+    }
+  } catch (err) {
+    stat.textContent = S.js_failed_prefix + err;
+  }
+  btn.disabled = false;
+}
+
+loadStored();
+renderAll();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPreview);
+</script>
+</body>
+</html>
