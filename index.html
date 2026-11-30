@@ -140,7 +140,6 @@ input:focus, textarea:focus { outline:none; border-color:var(--ember); box-shado
 .xstat { margin-top:8px; font-size:.9rem; line-height:1.55; min-height:1.2em; }
 .ximg { display:block; margin:10px auto 0; max-width:300px; width:100%; border:1px solid var(--hair); border-radius:8px; }
 .ximg:not([src]) { display:none; }
-.footer { text-align:center; margin-top:2rem; padding-top:1rem; border-top:1px solid var(--hair); font-size:.95rem; }
 
 /* ===================== 牌局卡片（匯出內容） ===================== */
 .card {
@@ -245,7 +244,6 @@ input:focus, textarea:focus { outline:none; border-color:var(--ember); box-shado
       <p class="caption" id="export-caption"></p>
     </div>
   </div>
-  <div class="footer" id="footer"></div>
 </div>
 
 <script>
@@ -347,7 +345,6 @@ const STR = {
     f_notes2: "叫牌註解備註２（每行一則）",
     h_preview: "🍁 即時預覽 · 下載",
     export_caption: "圖在你的瀏覽器直接產生（約 300DPI 高解析度），不需伺服器。",
-    footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ 牌局有誤，請修正後才能匯出：",
     err_invalid_char: "{seat}家 {suit} 輸入「{raw}」含無法辨識的字元「{bad}」，請修正",
     err_dup_same_seat: "{seat}家 {suit} 的 {rank} 重複輸入了 {n} 次",
@@ -407,7 +404,6 @@ const STR = {
     f_notes2: "叫牌注解备注２（每行一则）",
     h_preview: "🍁 即时预览 · 下载",
     export_caption: "图在你的浏览器直接生成（约 300DPI 高分辨率），不需服务器。",
-    footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ 牌局有误，请修正后才能导出：",
     err_invalid_char: "{seat}家 {suit} 输入「{raw}」含无法识别的字符「{bad}」，请修正",
     err_dup_same_seat: "{seat}家 {suit} 的 {rank} 重复输入了 {n} 次",
@@ -467,7 +463,6 @@ const STR = {
     f_notes2: "Auction notes 2 (one per line)",
     h_preview: "🍁 Live preview · Download",
     export_caption: "Rendered right in your browser (≈300 DPI) — no server needed.",
-    footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ The deal has errors — please fix before exporting:",
     err_invalid_char: "{seat} {suit}: \"{raw}\" has an unrecognized character \"{bad}\" — please fix",
     err_dup_same_seat: "{seat} {suit}: {rank} was entered {n} times",
@@ -527,7 +522,6 @@ const STR = {
     f_notes2: "Note sulla licitazione 2 (una per riga)",
     h_preview: "🍁 Anteprima live · Download",
     export_caption: "Immagine generata direttamente nel browser (≈300 DPI) — nessun server richiesto.",
-    footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ La smazzata contiene errori, correggi prima di esportare:",
     err_invalid_char: "{seat} {suit}: «{raw}» contiene un carattere non riconosciuto «{bad}», correggilo",
     err_dup_same_seat: "{seat} {suit}: {rank} è stato inserito {n} volte",
@@ -587,7 +581,6 @@ const STR = {
     f_notes2: "Notes sur les enchères 2 (une par ligne)",
     h_preview: "🍁 Aperçu en direct · Téléchargement",
     export_caption: "Image générée directement dans votre navigateur (≈300 DPI) — aucun serveur requis.",
-    footer: "🍁 金牌橋藝教室🍁",
     err_banner: "⚠️ La donne contient des erreurs, merci de corriger avant d'exporter :",
     err_invalid_char: "{seat} {suit} : « {raw} » contient un caractère non reconnu « {bad} », merci de corriger",
     err_dup_same_seat: "{seat} {suit} : {rank} a été saisi {n} fois",
@@ -830,7 +823,6 @@ function renderChrome() {
   $("preview-h").textContent = S.h_preview;
   $("dlbtn").textContent = S.js_export_btn;
   $("export-caption").textContent = S.export_caption;
-  $("footer").textContent = S.footer;
 }
 function renderForm() {
   const S = STR[lang], name = SEAT_NAME[lang];
